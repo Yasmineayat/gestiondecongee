@@ -1,0 +1,59 @@
+﻿@model gestionconge.Models.Auth.HistoriqueConnexion
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>HistoriqueConnexion</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <div class="form-group">
+                <label asp-for="UtilisateurId" class="control-label"></label>
+                <select asp-for="UtilisateurId" class="form-control" asp-items="ViewBag.UtilisateurId"></select>
+                <span asp-validation-for="UtilisateurId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DateConnexion" class="control-label"></label>
+                <input asp-for="DateConnexion" class="form-control" />
+                <span asp-validation-for="DateConnexion" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="AdresseIp" class="control-label"></label>
+                <input asp-for="AdresseIp" class="form-control" />
+                <span asp-validation-for="AdresseIp" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="UserAgent" class="control-label"></label>
+                <input asp-for="UserAgent" class="form-control" />
+                <span asp-validation-for="UserAgent" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Reussie" class="control-label"></label>
+                <input asp-for="Reussie" class="form-control" />
+                <span asp-validation-for="Reussie" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="RaisonEchec" class="control-label"></label>
+                <input asp-for="RaisonEchec" class="form-control" />
+                <span asp-validation-for="RaisonEchec" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,441 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Gestion Congés</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <style>
+        .navbar-brand {
+            font-weight: bold;
+            color: #2c3e50 !important;
+        }
+
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+            .card:hover {
+                transform: translateY(-5px);
+            }
+
+        .stat-card {
+            color: white;
+        }
+
+        .dashboard-section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .quick-action-btn {
+            margin: 0.3rem;
+            padding: 0.5rem 1rem;
+        }
+
+        .badge {
+            padding: 0.35rem 0.75rem !important;
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+        }
+
+        .bg-enattente {
+            background-color: #f59e0b !important;
+        }
+
+        .bg-approuve {
+            background-color: #10b981 !important;
+        }
+
+        .bg-refuse {
+            background-color: #ef4444 !important;
+        }
+
+        .bg-annule {
+            background-color: #6b7280 !important;
+        }
+
+        /* Menu utilisateur */
+        .user-menu {
+            position: relative;
+        }
+
+        .user-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background: white;
+            min-width: 200px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-radius: 8px;
+            z-index: 1000;
+            padding: 10px 0;
+        }
+
+        .user-menu:hover .user-dropdown {
+            display: block;
+        }
+
+        .user-info {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .user-dropdown a {
+            display: block;
+            padding: 8px 15px;
+            color: #333;
+            text-decoration: none;
+            transition: background 0.3s;
+        }
+
+            .user-dropdown a:hover {
+                background: #f8f9fa;
+            }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .navbar-nav .nav-link {
+                padding: 8px 15px;
+            }
+
+            .user-dropdown {
+                position: static;
+                box-shadow: none;
+            }
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Chart container */
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+            <div class="container-fluid">
+             
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        @if (!User.IsInRole("Administrateur") && !User.HasClaim("IsAdmin", "true"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
+                                   asp-controller="Dashboard" asp-action="Index">
+                                    <i class="fas fa-tachometer-alt me-1"></i>Tableau de bord
+                                </a>
+                            </li>
+                        }
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DemandeConge" ? "active" : "")"
+                               asp-controller="DemandeConge" asp-action="Index">
+                                <i class="fas fa-paper-plane me-1"></i>Mes Demandes
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SoldeConge" ? "active" : "")"
+                               asp-controller="SoldeConge" asp-action="Index">
+                                <i class="fas fa-calculator me-1"></i>Mes Soldes
+                            </a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var role = Context.User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
+                            @if (role == "Manager" || role == "Administrateur")
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Validation" ? "active" : "")"
+                                       asp-controller="Validation" asp-action="Index">
+                                        <i class="fas fa-user-tie me-1"></i>Validation
+                                        <span id="pendingBadge" class="badge bg-danger ms-1 d-none">0</span>
+                                    </a>
+                                </li>
+                            }
+                            @if (role == "Administrateur")
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-cog me-1"></i>Administration
+                                    </a>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Utilisateurs" asp-action="Index">
+                                                <i class="fas fa-users me-2"></i>Utilisateurs
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="TypeCongee" asp-action="Index">
+                                                <i class="fas fa-list me-2"></i>Types de congés
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Reporting" asp-action="Index">
+                                                <i class="fas fa-chart-bar me-2"></i>Reporting
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                    </ul>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="user-menu">
+                            <a href="#" class="nav-link d-flex align-items-center">
+                                <i class="fas fa-user-circle me-2" style="font-size: 1.2rem;"></i>
+                                <span class="d-none d-md-inline">@User.Identity.Name</span>
+                                <i class="fas fa-chevron-down ms-1" style="font-size: 0.8rem;"></i>
+                            </a>
+                            <div class="user-dropdown">
+                                <div class="user-info">
+                                    <strong>@User.Identity.Name</strong>
+                                    @{
+                                        // Récupérer le rôle depuis les claims Identity
+                                        var userRole = User.Claims.FirstOrDefault(c => c.Type == "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+                                        if (string.IsNullOrEmpty(userRole))
+                                        {
+                                            userRole = User.IsInRole("Administrateur") ? "Administrateur" : 
+                                                      User.IsInRole("Manager") ? "Manager" : 
+                                                      User.IsInRole("RH") ? "RH" : 
+                                                      User.IsInRole("Employe") ? "Employé" : "Employé";
+                                        }
+                                    }
+                                    <br>
+                                    <small class="text-muted">@userRole</small>
+                                </div>
+                                <!-- Liens Identity -->
+                                <a asp-area="Identity" asp-page="/Account/Manage/Index">
+                                    <i class="fas fa-user me-2"></i>Mon profil
+                                </a>
+                                <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword">
+                                    <i class="fas fa-key me-2"></i>Changer mot de passe
+                                </a>
+                                <hr class="my-1">
+                                <!-- Formulaire de déconnexion Identity -->
+                                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Dashboard")" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-link text-start p-0 m-0 border-0 w-100 text-decoration-none">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="navbar-nav">
+                            <a class="nav-link" asp-controller="Account" asp-action="Login">
+                                <i class="fas fa-sign-in-alt me-1"></i>Connexion
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid py-3">
+        <!-- Notifications -->
+        <div id="notificationContainer" class="position-fixed top-0 end-0 p-3" style="z-index: 1050;"></div>
+
+        <!-- Breadcrumb -->
+        @if (ViewContext.RouteData.Values["controller"]?.ToString() != "Dashboard" || ViewContext.RouteData.Values["action"]?.ToString() != "Index")
+        {
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        @if (User.IsInRole("Administrateur") || User.HasClaim("IsAdmin", "true"))
+                        {
+                            <a asp-controller="Admin" asp-action="Index">
+                                <i class="fas fa-home"></i> Administration
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Dashboard" asp-action="Index">
+                                <i class="fas fa-home"></i> Tableau de bord
+                            </a>
+                        }
+                    </li>
+                    @if (!string.IsNullOrEmpty(ViewData["Title"]?.ToString()))
+                    {
+                        <li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li>
+                    }
+                </ol>
+            </nav>
+        }
+
+        <main role="main" class="fade-in">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted py-3">
+        <div class="container text-center">
+            &copy; @DateTime.Now.Year - Système de Gestion des Congés -
+            <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none">Confidentialité</a>
+            <span class="mx-2">|</span>
+            <span id="serverTime" class="text-muted"></span>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        // Mise à jour de l'heure serveur
+        function updateServerTime() {
+            const now = new Date();
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            document.getElementById('serverTime').textContent =
+                now.toLocaleDateString('fr-FR', options);
+        }
+        setInterval(updateServerTime, 1000);
+        updateServerTime();
+
+        // Notification system
+        function showNotification(message, type = 'info') {
+            const types = {
+                'success': 'alert-success',
+                'error': 'alert-danger',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            };
+
+            const alertClass = types[type] || types['info'];
+            const notificationId = 'notification-' + Date.now();
+
+            const notification = `
+                <div id="${notificationId}" class="alert ${alertClass} alert-dismissible fade show shadow" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+
+            $('#notificationContainer').append(notification);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                $(`#${notificationId}`).alert('close');
+            }, 5000);
+        }
+
+        // Vérifier les demandes en attente pour les managers
+        function checkPendingRequests() {
+            $.get('@Url.Action("GetPendingCount", "Dashboard")')
+                .done(function(count) {
+                    const badge = $('#pendingBadge');
+                    if (count > 0) {
+                        badge.text(count).removeClass('d-none');
+                    } else {
+                        badge.addClass('d-none');
+                    }
+                });
+        }
+
+        // Vérifier toutes les minutes
+        setInterval(checkPendingRequests, 60000);
+
+        // Vérifier au chargement
+        $(document).ready(function() {
+            checkPendingRequests();
+
+            // Empêcher le défilement horizontal
+            $('html, body').css({
+                'overflow-x': 'hidden',
+                'max-width': '100vw'
+            });
+
+            // Gestion du menu utilisateur sur mobile
+            if ($(window).width() < 768) {
+                $('.user-menu').on('click', function(e) {
+                    e.preventDefault();
+                    $(this).find('.user-dropdown').toggle();
+                });
+            }
+        });
+
+        // Gestion des messages TempData
+        @if (TempData["SuccessMessage"] != null)
+        {
+                <text>
+                $(document).ready(function() {
+                    showNotification('@Html.Raw(TempData["SuccessMessage"])', 'success');
+                });
+                </text>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+                <text>
+                $(document).ready(function() {
+                    showNotification('@Html.Raw(TempData["ErrorMessage"])', 'error');
+                });
+                </text>
+        }
+        @if (TempData["WarningMessage"] != null)
+        {
+                <text>
+                $(document).ready(function() {
+                    showNotification('@Html.Raw(TempData["WarningMessage"])', 'warning');
+                });
+                </text>
+        }
+
+        // Fonction globale pour les confirmations
+        window.confirmAction = function(message, callback) {
+            if (confirm(message)) {
+                callback();
+            }
+        };
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

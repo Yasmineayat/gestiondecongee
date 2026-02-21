@@ -1,0 +1,263 @@
+@{
+    ViewData["Title"] = "Administration -  Confirmation de Demandes de Congé";
+    Layout = "_Layout";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="display-6"><i class="fas fa-user-shield text-primary me-2"></i>Administration</h1>
+            <p class="text-muted">Gérez toutes les demandes de congés des employés.</p>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@ViewBag.Error
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-2">En Attente</h6>
+                            <h2 class="mb-0">@ViewBag.NombreEnAttente</h2>
+                        </div>
+                        <div class="fs-1">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Demandes en Attente -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Demandes en Attente de Validation</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (ViewBag.DemandesEnAttente == null || ((System.Collections.Generic.IEnumerable<dynamic>)ViewBag.DemandesEnAttente).Count() == 0)
+            {
+                <div class="alert alert-info m-4">
+                    <i class="fas fa-info-circle me-2"></i>Aucune demande en attente de validation.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="demandesTable">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Employé</th>
+                                <th>Email</th>
+                                <th>Type</th>
+                                <th>Période</th>
+                                <th>Durée</th>
+                                <th>Motif</th>
+                                <th>Date Demande</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var demande in ViewBag.DemandesEnAttente)
+                            {
+                                <tr id="row-@demande.Id">
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-initials bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-weight: bold;">
+                                                @(demande.NomEmploye.Substring(0, Math.Min(2, demande.NomEmploye.Length)))
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold">@demande.NomEmploye</div>
+                                                <small class="text-muted">@demande.NumeroEmploye</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><small>@demande.Email</small></td>
+                                    <td><span class="badge bg-secondary">@demande.TypeConge</span></td>
+                                    <td>
+                                        <div><strong>@demande.DateDebut.ToString("dd/MM/yyyy")</strong></div>
+                                        <div class="text-muted small">au @demande.DateFin.ToString("dd/MM/yyyy")</div>
+                                    </td>
+                                    <td><strong>@demande.NombreJours</strong> jour(s)</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(demande.Motif))
+                                        {
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" 
+                                                    data-bs-toggle="popover" 
+                                                    title="Motif de la demande" 
+                                                    data-bs-content="@demande.Motif">
+                                                <i class="fas fa-comment-alt me-1"></i>Voir motif
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>@(demande.DateCreation != null ? ((DateTime)demande.DateCreation).ToString("dd/MM/yyyy HH:mm") : "N/A")</td>
+                                    <td class="text-end pe-4">
+                                        <div class="btn-group" role="group">
+                                            <form asp-action="Accepter" method="post" style="display:inline;">
+                                                <input type="hidden" name="id" value="@demande.Id" />
+                                                <button type="submit" class="btn btn-success btn-sm me-1" title="Accepter">
+                                                    <i class="fas fa-check me-1"></i>Accepter
+                                                </button>
+                                            </form>
+                                            <button type="button" 
+                                                    class="btn btn-danger btn-sm" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#rejectModal-@demande.Id"
+                                                    title="Rejeter">
+                                                <i class="fas fa-times me-1"></i>Rejeter
+                                            </button>
+                                        </div>
+
+                                        <!-- Modal Refus -->
+                                        <div class="modal fade" id="rejectModal-@demande.Id" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog">
+                                                <div class="modal-content text-start">
+                                                    <form asp-action="Rejeter" method="post">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title">Rejeter la demande</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <input type="hidden" name="id" value="@demande.Id" />
+                                                            <p>Vous êtes sur le point de rejeter la demande de <strong>@demande.NomEmploye</strong>.</p>
+                                                            <div class="mb-3">
+                                                                <label for="commentaire-@demande.Id" class="form-label">Motif du rejet <span class="text-danger">*</span></label>
+                                                                <textarea id="commentaire-@demande.Id" name="commentaire" class="form-control" rows="3" required placeholder="Veuillez indiquer le motif du rejet..."></textarea>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                                            <button type="submit" class="btn btn-danger">Confirmer le rejet</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Historique des demandes -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Historique des Demandes Récentes</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (ViewBag.ToutesDemandes == null || ((System.Collections.Generic.IEnumerable<dynamic>)ViewBag.ToutesDemandes).Count() == 0)
+            {
+                <div class="alert alert-info m-4">
+                    <i class="fas fa-info-circle me-2"></i>Aucune demande dans l'historique.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Employé</th>
+                                <th>Type</th>
+                                <th>Période</th>
+                                <th>Durée</th>
+                                <th>Statut</th>
+                                <th>Date Demande</th>
+                                <th>Date Traitement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var demande in ViewBag.ToutesDemandes)
+                            {
+                                string badgeClass = demande.Statut switch
+                                {
+                                    "EnAttente" => "bg-warning",
+                                    "Approuvee" => "bg-success",
+                                    "Rejetee" => "bg-danger",
+                                    "Annulee" => "bg-secondary",
+                                    _ => "bg-secondary"
+                                };
+
+                                string statutTexte = demande.Statut switch
+                                {
+                                    "EnAttente" => "En attente",
+                                    "Approuvee" => "Approuvé",
+                                    "Rejetee" => "Refusé",
+                                    "Annulee" => "Annulé",
+                                    _ => demande.Statut
+                                };
+
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold">@demande.NomEmploye</div>
+                                        <small class="text-muted">@demande.NumeroEmploye</small>
+                                    </td>
+                                    <td><span class="badge bg-secondary">@demande.TypeConge</span></td>
+                                    <td>
+                                        <div>@demande.DateDebut.ToString("dd/MM/yyyy")</div>
+                                        <div class="text-muted small">au @demande.DateFin.ToString("dd/MM/yyyy")</div>
+                                    </td>
+                                    <td>@demande.NombreJours jour(s)</td>
+                                    <td><span class="badge @badgeClass">@statutTexte</span></td>
+                                    <td>@(demande.DateCreation != null ? ((DateTime)demande.DateCreation).ToString("dd/MM/yyyy HH:mm") : "N/A")</td>
+                                    <td>@(demande.DateModification != null ? ((DateTime)demande.DateModification).ToString("dd/MM/yyyy HH:mm") : "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function(){
+            $('[data-bs-toggle="popover"]').popover();
+            
+            // Auto-hide success alerts after 5 seconds
+            setTimeout(function() {
+                $('.alert-success').fadeOut(500, function() {
+                    $(this).remove();
+                });
+            }, 5000);
+        });
+    </script>
+}
+

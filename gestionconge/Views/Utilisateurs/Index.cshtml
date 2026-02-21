@@ -1,0 +1,123 @@
+﻿@model IEnumerable<gestionconge.Models.Utilisateur>
+
+@{
+    ViewData["Title"] = "Gestion des Utilisateurs";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4 animate__animated animate__fadeIn">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-users-cog me-2 text-primary"></i>Gestion des Utilisateurs
+                </h1>
+                <p class="text-muted small mb-0">Administrez les comptes employés et leurs rôles</p>
+            </div>
+            <div>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Nouvel Utilisateur
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4 animate__animated animate__fadeInUp">
+        <div class="card-header py-3 bg-white d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">Liste des employés</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="usersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@Html.DisplayNameFor(model => model.NumeroEmploye)</th>
+                            <th>Employé</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Statut</th>
+                            <th>Date Embauche</th>
+                            <th>Manager</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold text-primary">#@item.NumeroEmploye</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm me-2 bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                            <i class="fas fa-user text-secondary"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold">@item.Prenom @item.Nom</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@item.Email</td>
+                                <td>
+                                    <span class="badge @(item.Role == "Administrateur" ? "bg-dark" : item.Role == "Manager" ? "bg-info" : "bg-light text-dark") border">
+                                        @item.Role
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (item.EstActif == true)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success">
+                                            <i class="fas fa-check-circle me-1"></i>Actif
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger border border-danger">
+                                            <i class="fas fa-times-circle me-1"></i>Inactif
+                                        </span>
+                                    }
+                                </td>
+                                <td>@(item.DateEmbauche.ToString("dd/MM/yyyy"))</td>
+                                <td>
+                                    @if (item.Manager != null)
+                                    {
+                                        <span class="small">@item.Manager.Prenom @item.Manager.Nom</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small italic">Aucun</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="Détails">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#usersTable').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json"
+                },
+                "order": [[1, "asc"]],
+                "pageLength": 10
+            });
+        });
+    </script>
+}

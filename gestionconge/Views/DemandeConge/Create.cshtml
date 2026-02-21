@@ -1,0 +1,165 @@
+﻿@model gestionconge.Models.DemandeConge
+
+@{
+    ViewData["Title"] = "Nouvelle Demande de Congé";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-6">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-primary bg-gradient py-3">
+                    <h3 class="card-title text-white mb-0">
+                        <i class="fas fa-paper-plane me-2"></i>Nouvelle Demande
+                    </h3>
+                </div>
+                
+                <div class="card-body p-4 p-md-5">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger border-0 shadow-sm rounded-3 mb-4">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <strong>Oups !</strong> Veuillez corriger les erreurs ci-dessous.
+                            <div asp-validation-summary="All" class="mt-2 small"></div>
+                        </div>
+                    }
+
+                    <form asp-action="Create" id="leaveForm">
+                        <div class="row g-4">
+                            <!-- Type de congé -->
+                            <div class="col-12">
+                                <label asp-for="TypeCongeId" class="form-label fw-bold">Type de congé</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary border-end-0">
+                                        <i class="fas fa-list-ul"></i>
+                                    </span>
+                                    <select asp-for="TypeCongeId" class="form-select border-start-0" asp-items="ViewBag.TypeCongeId">
+                                        <option value="">-- Sélectionner un type --</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="TypeCongeId" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Dates -->
+                            <div class="col-md-6">
+                                <label asp-for="DateDebut" class="form-label fw-bold">Date de début</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary border-end-0">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </span>
+                                    <input asp-for="DateDebut" type="date" class="form-control border-start-0" id="dateDebut" />
+                                </div>
+                                <span asp-validation-for="DateDebut" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="DateFin" class="form-label fw-bold">Date de fin</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary border-end-0">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </span>
+                                    <input asp-for="DateFin" type="date" class="form-control border-start-0" id="dateFin" />
+                                </div>
+                                <span asp-validation-for="DateFin" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Motif -->
+                            <div class="col-12">
+                                <label asp-for="Motif" class="form-label fw-bold">Motif (Optionnel)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary border-end-0">
+                                        <i class="fas fa-comment-alt"></i>
+                                    </span>
+                                    <textarea asp-for="Motif" class="form-control border-start-0" rows="3" placeholder="Expliquez brièvement la raison..."></textarea>
+                                </div>
+                                <span asp-validation-for="Motif" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Résumé (Calculé) -->
+                            <div class="col-12 mt-4">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="text-muted">Nombre de jours calculés :</span>
+                                        <span class="fs-4 fw-bold text-primary" id="joursCalculer">0 jours</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="col-12 mt-5">
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2 border-2 fw-bold">
+                                        <i class="fas fa-times me-2"></i>Annuler
+                                    </a>
+                                    <button type="submit" class="btn btn-primary px-5 py-2 shadow-sm fw-bold">
+                                        <i class="fas fa-check me-2"></i>Soumettre la demande
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function() {
+            function updateDays() {
+                var debut = $('#dateDebut').val();
+                var fin = $('#dateFin').val();
+                var $joursDisplay = $('#joursCalculer');
+                var $submitBtn = $('button[type="submit"]');
+                
+                if (debut && fin) {
+                    var d1 = new Date(debut);
+                    var d2 = new Date(fin);
+                    
+                    // Reset time to avoid issues
+                    d1.setHours(0,0,0,0);
+                    d2.setHours(0,0,0,0);
+                    
+                    var diff = d2.getTime() - d1.getTime();
+                    var days = Math.floor(diff / (1000 * 60 * 60 * 24)) + 1;
+                    
+                    if (days > 0) {
+                        $joursDisplay.text(days + (days > 1 ? ' jours' : ' jour'));
+                        $joursDisplay.removeClass('text-danger').addClass('text-primary');
+                        $submitBtn.prop('disabled', false);
+                    } else if (days < 0) {
+                        $joursDisplay.text('Date de fin avant début !');
+                        $joursDisplay.removeClass('text-primary').addClass('text-danger');
+                        $submitBtn.prop('disabled', true);
+                    } else if (d1.getTime() === d2.getTime()) {
+                         $joursDisplay.text('1 jour');
+                         $joursDisplay.removeClass('text-danger').addClass('text-primary');
+                         $submitBtn.prop('disabled', false);
+                    } else {
+                         $joursDisplay.text('0 jours');
+                         $submitBtn.prop('disabled', true);
+                    }
+                } else {
+                    $joursDisplay.text('0 jours');
+                    $submitBtn.prop('disabled', true);
+                }
+            }
+
+            $('#dateDebut, #dateFin').on('change', updateDays);
+            
+            // Initial call
+            updateDays();
+
+            $('#leaveForm').on('submit', function(e) {
+                var debut = new Date($('#dateDebut').val());
+                var fin = new Date($('#dateFin').val());
+                if (fin < debut) {
+                    e.preventDefault();
+                    alert('La date de fin doit être après ou égale à la date de début.');
+                }
+            });
+        });
+    </script>
+}

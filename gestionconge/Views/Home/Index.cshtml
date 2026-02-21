@@ -1,0 +1,66 @@
+﻿@{
+    ViewData["Title"] = "Accueil";
+    Layout = "_Layout";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 text-center">
+            <h1 class="display-4 mb-4">
+                <i class="fas fa-calendar-check text-primary"></i>
+                Système de Gestion des Congés
+            </h1>
+
+            <p class="lead mb-4">
+                Gérez facilement les demandes de congés, les validations et les soldes
+            </p>
+
+            <div class="row mt-5">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 border-0 shadow">
+                        <div class="card-body text-center">
+                            <i class="fas fa-user-clock fa-3x text-primary mb-3"></i>
+                            <h5 class="card-title">Gestion simplifiée</h5>
+                            <p class="card-text">
+                                Soumettez et suivez vos demandes de congés en temps réel
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 border-0 shadow">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-line fa-3x text-success mb-3"></i>
+                            <h5 class="card-title">Tableau de bord</h5>
+                            <p class="card-text">
+                                Visualisez vos statistiques et soldes de congés
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 border-0 shadow">
+                        <div class="card-body text-center">
+                            <i class="fas fa-check-circle fa-3x text-info mb-3"></i>
+                            <h5 class="card-title">Validation rapide</h5>
+                            <p class="card-text">
+                                Pour les managers : validez les demandes en un clic
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5">
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg px-5">
+                    <i class="fas fa-sign-in-alt me-2"></i>Se connecter
+                </a>
+                <p class="mt-3 text-muted">
+                    Test : admin@entreprise.com / password123
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

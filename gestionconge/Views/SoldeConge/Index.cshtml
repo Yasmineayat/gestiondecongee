@@ -1,0 +1,123 @@
+﻿@model IEnumerable<gestionconge.Models.SoldeConge>
+
+@{
+    ViewData["Title"] = "Mes Soldes de Congés";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-wallet me-2"></i>Mes Soldes de Congés
+            </h2>
+            <p class="text-muted">Consultez vos droits et jours restants pour l'année en cours.</p>
+        </div>
+        @if (User.IsInRole("Administrateur") || User.HasClaim("IsAdmin", "true"))
+        {
+            <a asp-action="Create" class="btn btn-primary shadow-sm">
+                <i class="fas fa-plus me-2"></i>Nouveau Solde
+            </a>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+            <div class="opacity-50 mb-3">
+                <i class="fas fa-calendar-times fa-4x text-muted"></i>
+            </div>
+            <h4 class="text-muted">Aucun solde trouvé</h4>
+            <p class="text-muted mb-0">Vos soldes de congés n'ont pas encore été initialisés pour cette année.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                var percentage = item.JoursTotaux > 0 ? (double)item.JoursUtilises / item.JoursTotaux * 100 : 0;
+                var colorClass = percentage > 80 ? "danger" : (percentage > 50 ? "warning" : "success");
+                
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden transition-hover">
+                        <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="badge bg-light text-primary border px-3 py-2 rounded-pill">
+                                    <i class="fas fa-calendar-check me-1"></i> Année @item.Annee
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li><a class="dropdown-menu-item p-2 px-3 d-block text-decoration-none text-dark" asp-action="Details" asp-route-id="@item.Id"><i class="fas fa-eye me-2 text-info"></i>Détails</a></li>
+                                        @if (User.IsInRole("Administrateur") || User.HasClaim("IsAdmin", "true"))
+                                        {
+                                            <li><a class="dropdown-menu-item p-2 px-3 d-block text-decoration-none text-dark" asp-action="Edit" asp-route-id="@item.Id"><i class="fas fa-edit me-2 text-warning"></i>Modifier</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-menu-item p-2 px-3 d-block text-decoration-none text-danger" asp-action="Delete" asp-route-id="@item.Id"><i class="fas fa-trash me-2"></i>Supprimer</a></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </div>
+                            <h4 class="fw-bold mt-3 mb-1">@item.TypeConge?.Nom</h4>
+                            @if (User.IsInRole("Administrateur")) {
+                                <small class="text-muted"><i class="fas fa-user me-1"></i> @item.Utilisateur?.Prenom @item.Utilisateur?.Nom</small>
+                            }
+                        </div>
+                        
+                        <div class="card-body px-4 pb-4">
+                            <div class="d-flex align-items-baseline mb-3">
+                                <span class="display-5 fw-bold text-@colorClass">@item.JoursRestants</span>
+                                <span class="ms-2 text-muted fw-semibold">jours restants</span>
+                            </div>
+
+                            <div class="progress rounded-pill mb-3" style="height: 10px;">
+                                <div class="progress-bar bg-@colorClass bg-gradient progress-bar-striped progress-bar-animated" 
+                                     role="progressbar" 
+                                     style="width: @percentage%" 
+                                     aria-valuenow="@percentage" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100"></div>
+                            </div>
+
+                            <div class="row g-0 text-center bg-light rounded-3 py-3 border">
+                                <div class="col-6 border-end">
+                                    <small class="text-muted d-block text-uppercase small-caps">Total</small>
+                                    <span class="fw-bold h5 mb-0">@item.JoursTotaux</span>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted d-block text-uppercase small-caps">Utilisés</small>
+                                    <span class="fw-bold h5 mb-0">@item.JoursUtilises</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer bg-white border-0 px-4 pb-4 pt-0">
+                            <a asp-controller="DemandeConge" asp-action="Create" asp-route-typeId="@item.TypeCongeId" class="btn btn-outline-primary rounded-pill w-100 fw-bold py-2 border-2">
+                                <i class="fas fa-paper-plane me-2"></i>Utiliser ces jours
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .transition-hover {
+        transition: all 0.3s cubic-bezier(.25,.8,.25,1);
+    }
+    .transition-hover:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important;
+    }
+    .small-caps {
+        font-size: 0.65rem;
+        letter-spacing: 0.05rem;
+    }
+    .dropdown-menu-item:hover {
+        background-color: #f8f9fa;
+    }
+</style>

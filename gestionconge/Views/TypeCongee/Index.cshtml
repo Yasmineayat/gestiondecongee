@@ -1,0 +1,78 @@
+﻿@model IEnumerable<gestionconge.Models.TypeCongee>
+
+@{
+    ViewData["Title"] = "Types de Congés";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4 animate__animated animate__fadeIn">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-list-ul me-2 text-primary"></i>Types de Congés
+                </h1>
+                <p class="text-muted small mb-0">Gérez les différentes catégories de congés disponibles</p>
+            </div>
+            <div>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Nouveau Type
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row animate__animated animate__fadeInUp">
+        @foreach (var item in Model)
+        {
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card h-100 shadow border-0 overflow-hidden">
+                    <div class="card-header @(item.EstActif == true ? "bg-primary text-white" : "bg-secondary text-white") py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold">@item.Nom</h6>
+                        @if (item.EstActif != true)
+                        {
+                            <span class="badge bg-light text-dark">Inactif</span>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text text-muted mb-4" style="min-height: 3rem;">
+                            @(string.IsNullOrEmpty(item.Description) ? "Aucune description fournie." : item.Description)
+                        </p>
+                        
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small"><i class="fas fa-calendar-alt me-2"></i>Jours Max:</span>
+                            <span class="fw-bold text-primary">@item.JoursMax j</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                            <span class="text-muted small"><i class="fas fa-user-check me-2"></i>Besoin d'approbation:</span>
+                            <span>
+                                @if (item.RequiertApprobiton == true)
+                                {
+                                    <i class="fas fa-check text-success"></i>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-times text-danger"></i>
+                                }
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <div class="btn-group">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary shadow-sm">
+                                    <i class="fas fa-edit me-1"></i>Modifier
+                                </a>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info shadow-sm">
+                                    <i class="fas fa-info-circle me-1"></i>Détails
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger shadow-sm">
+                                    <i class="fas fa-trash me-1"></i>Supprimer
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
